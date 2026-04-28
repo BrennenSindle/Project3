@@ -47,6 +47,16 @@ import { Observable } from 'rxjs';
           <h3 class="mb-3">
             <i class="fas fa-tags"></i> Expenses by Category
           </h3>
+          <div *ngIf="summary?.expensesByCategory && getCategories().length > 0" class="pie-chart-section">
+          <div class="pie-chart" [style.background]="getPieChartGradient()"></div>
+
+          <div class="pie-legend">
+            <div *ngFor="let category of getCategories(); let i = index" class="legend-item">
+              <span class="legend-color" [style.background]="getPieColor(i)"></span>
+              <span>{{ category }} - {{ getCategoryPercent(category) }}%</span>
+            </div>
+          </div>
+          </div>
           <div *ngIf="summary?.expensesByCategory && getCategories().length > 0; else noExpenses">
             <div *ngFor="let category of getCategories()" class="expense-category-item">
               <div class="category-info">
@@ -266,4 +276,57 @@ export class SummaryComponent implements OnInit {
   getCategoryAmount(category: string): number {
     return this.summary?.expensesByCategory?.[category] || 0;
   }
+
+  pieColors: string[] = [
+  '#667eea',
+  '#764ba2',
+  '#f093fb',
+  '#4facfe',
+  '#43e97b',
+  '#fa709a',
+  '#f6d365',
+  '#30cfd0'
+];
+
+getTotalCategoryExpenses(): number {
+  if (!this.summary?.expensesByCategory) return 0;
+
+  return Object.values(this.summary.expensesByCategory)
+    .reduce((total, amount) => total + amount, 0);
+}
+
+getPieColor(index: number): string {
+  return this.pieColors[index % this.pieColors.length];
+}
+
+getCategoryPercent(category: string): number {
+  const total = this.getTotalCategoryExpenses();
+  if (total === 0) return 0;
+
+  return Math.round((this.getCategoryAmount(category) / total) * 100);
+}
+
+getPieChartGradient(): string {
+  const categories = this.getCategories();
+  const total = this.getTotalCategoryExpenses();
+
+  if (categories.length === 0 || total === 0) {
+    return '#e0e0e0';
+  }
+
+  let currentPercent = 0;
+
+  const gradientParts = categories.map((category, index) => {
+    const amount = this.getCategoryAmount(category);
+    const percent = (amount / total) * 100;
+    const start = currentPercent;
+    const end = currentPercent + percent;
+
+    currentPercent = end;
+
+    return `${this.getPieColor(index)} ${start}% ${end}%`;
+  });
+
+  return `conic-gradient(${gradientParts.join(', ')})`;
+}
 }
